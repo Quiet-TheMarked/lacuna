@@ -1,0 +1,89 @@
+const security={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"};
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...security,'Content-Type':'application/json'}});
+const cache=async(env,key)=>{try{const r=await env.DB.prepare('SELECT value FROM publication_state WHERE key=?').bind(key).first();return r?JSON.parse(r.value):null}catch{return null}};
+function publicEdition(data,url,offline){
+ const d=structuredClone(data),q=url.searchParams,style=q.get('style')||'explanatory',topics=(q.get('topics')||'all').split(','),broad=q.get('broad')==='true',words=(q.get('keywords')||'').toLowerCase().split(',').filter(Boolean),geo=q.get('geography')||'global',sources=(q.get('sources')||'').split(',').filter(Boolean);
+ const decisions=new Map();
+ d.reports=d.reports.filter(r=>!r.private).filter(r=>{
+  const normal=(topics.includes('all')||topics.includes(r.category))&&(geo==='global'||r.geography.includes(geo)||r.geography.includes('global'))&&(!words.length||words.some(w=>JSON.stringify([r.title,r.sections]).toLowerCase().includes(w)))&&(!sources.length||r.documents.some(s=>sources.includes(s.id)||sources.includes(s.institution)));
+  const c=r.critical_policy?.assessment,compatible=c?.scope==='global'||r.geography.includes(geo)||(geo==='global'&&q.get('exception_scope')==='all');
+  const critical=!offline&&q.get('exceptions')!=='false'&&r.critical_policy?.eligible&&compatible&&Date.parse(c?.expires)>Date.now();decisions.set(r.id,{normal,critical});return broad||normal||critical;
+ });
+ for(const r of d.reports){r.body=style==='full'?r.sections:(r.variants?.[style]||r.sections);r.reading_style=style==='full'||r.variants?.[style]?style:'full';r.exception=!!(!broad&&!decisions.get(r.id).normal&&decisions.get(r.id).critical);if(offline&&r.critical_policy)r.critical_policy.eligible=false}
+
+ d.reports.sort((a,b)=>Math.max(...b.documents.map(x=>Date.parse(x.published)||0))-Math.max(...a.documents.map(x=>Date.parse(x.published)||0)));if(offline)d.status='Public beta · last saved edition; updates delayed';return d;
+}
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pageAsset=()=>new TextDecoder().decode(Uint8Array.from(atob(ASSETS['/'].data),c=>c.charCodeAt(0)));
+function page(report,edition,url){
+ let html=pageAsset();const origin=url.origin,canonical=origin+(report?'/article/'+report.id:'/');
+ const title=report?report.title+' | LACUNA':"LACUNA — Know what you're missing.",description=report?report.standfirst:'Original, evidence-supported reporting on science, health, the economy and consequential public developments. Read the articles, inspect the sources.';
+ html=html.replace(/<title>.*?<\/title>/,'<title>'+esc(title)+'</title>').replace(/<meta name="description"[^>]*>/,'<meta name="description" content="'+esc(description)+'">');
+ const metadata='<link rel="canonical" href="'+esc(canonical)+'"><meta property="og:type" content="'+(report?'article':'website')+'"><meta property="og:site_name" content="LACUNA"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'"><meta name="twitter:card" content="summary">'+(report?.image?'<meta property="og:image" content="'+esc(origin+report.image.path)+'">':'');
+ html=html.replace('</head>',metadata+'</head>');
+ if(report){
+  const prose=report.sections.map(b=>'<section class="block"><span class="label">'+esc(b.kind.replaceAll('_',' '))+'</span><h2>'+esc(b.heading)+'</h2><p>'+esc(b.text)+'</p><p class="meta">Evidence: '+b.citations.map(c=>{const u=report.units[c],d=report.documents.find(d=>d.id===u?.source);return d?'<a href="'+esc(d.url)+'">'+esc(d.institution)+' · '+esc(c)+'</a>':''}).join(' · ')+'</p></section>').join('');
+  const sources=report.documents.map(d=>'<li><a href="'+esc(d.url)+'">'+esc(d.title)+'</a> · '+esc(d.institution)+' · source published '+esc(d.published||'not supplied')+'</li>').join('');
+  html=html.replace('<main id="home">','<main id="home" hidden>').replace('<main id="article-view" hidden>','<main id="article-view">').replace('<article id="article"></article>','<article id="article"><div class="kicker">'+esc(report.category)+' · LACUNA reporting</div><h1>'+esc(report.title)+'</h1><p class="standfirst">'+esc(report.standfirst)+'</p><p class="meta">First published '+esc(report.created)+' · updated '+esc(report.updated)+' · AI-assisted reporting</p><div class="prose">'+prose+'</div><h2>Original sources</h2><ul>'+sources+'</ul><p>'+esc(report.method)+'</p><p>Source support is checked automatically. This does not establish independent human approval.</p></article>');
+  const structured={'@context':'https://schema.org','@type':'NewsArticle',headline:report.title,description:report.standfirst,datePublished:report.created,dateModified:report.updated,mainEntityOfPage:canonical,publisher:{'@type':'Organization',name:'LACUNA'},citation:report.documents.map(d=>d.url)};
+  html=html.replace('</head>','<script type="application/ld+json">'+JSON.stringify(structured).replaceAll('<','\\u003c')+'</script></head>');
+ }else{
+  const articles=edition.reports.map((r,i)=>'<article class="'+(i===0?'lead text-lead':'card')+'"><div class="'+(i===0?'lead-copy':'card-copy')+'"><div class="kicker">'+esc(r.category)+'</div><'+(i===0?'h1':'h2')+'><a href="/article/'+esc(r.id)+'">'+esc(r.title)+'</a></'+(i===0?'h1':'h2')+'><p>'+esc(r.standfirst)+'</p><p class="meta">Source published '+esc(r.documents.find(d=>d.published)?.published||'not supplied')+'</p></div></article>').join('');
+  html=html.replace('<section id="reporting" aria-label="Platform reporting"></section>','<section id="reporting" aria-label="Platform reporting">'+articles+'</section>');
+ }
+ return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8'}});
+}
+export default {async fetch(request,env){
+ const url=new URL(request.url),path=url.pathname;
+ if(path==='/api/publish'){
+  if(request.method!=='POST'||!env.PUBLISH_TOKEN||request.headers.get('Authorization')!=='Bearer '+env.PUBLISH_TOKEN)return json({error:'Not authorized'},403);
+  if(Number(request.headers.get('content-length')||0)>2000000)return json({error:'Payload too large'},413);
+  const body=await request.text();if(body.length>2000000)return json({error:'Payload too large'},413);
+  let d;try{d=JSON.parse(body)}catch{return json({error:'Invalid JSON'},400)}
+  let backend;try{backend=new URL(d.backend);if(backend.protocol!=='https:'||!backend.hostname.endsWith('.trycloudflare.com')||backend.username||backend.password||backend.port)throw Error()}catch{return json({error:'Invalid public relay'},400)}
+  if(!Array.isArray(d.edition?.reports)||d.edition.reports.some(r=>r.private||r.objective_id||!r.review?.approved))return json({error:'Only verified shared reporting may be published'},400);
+  const stamp=new Date().toISOString();d.edition.publication_refreshed_at=stamp;await env.DB.batch(['backend','edition','feed'].map(k=>env.DB.prepare('INSERT INTO publication_state(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at').bind(k,JSON.stringify(k==='backend'?backend.origin:d[k]),stamp)));
+  return json({published:true,articles:d.edition.reports.length,updated_at:stamp});
+ }
+ if(path==='/api/metrics'){
+  if(request.method!=='GET'||!env.PUBLISH_TOKEN||request.headers.get('Authorization')!=='Bearer '+env.PUBLISH_TOKEN)return json({error:'Not authorized'},403);
+  const total=await env.DB.prepare('SELECT day,event,count(*) events,count(DISTINCT visitor) readers FROM audience_events GROUP BY day,event ORDER BY day DESC LIMIT 90').all();
+  const articles=await env.DB.prepare("SELECT article,event,count(*) events FROM audience_events WHERE article<>'' GROUP BY article,event ORDER BY events DESC LIMIT 100").all();
+  const referrals=await env.DB.prepare("SELECT referrer,source,medium,campaign,count(*) events FROM audience_events WHERE event='visit' GROUP BY referrer,source,medium,campaign ORDER BY events DESC LIMIT 50").all();
+  const returning=await env.DB.prepare('SELECT count(*) readers FROM (SELECT visitor FROM audience_events GROUP BY visitor HAVING count(DISTINCT day)>1)').first();return json({daily:total.results,articles:articles.results,referrals:referrals.results,returning_readers_across_days:returning?.readers||0,coverage:'Consenting browsers only; DNT respected; no estimate of all visitors.'});
+ }
+ if(path==='/healthz')return json({status:'ok',publication:'hosted',saved_edition_available:true});
+ if(path==='/api/publication-status'){const s=await env.DB.prepare('SELECT key,updated_at FROM publication_state').all();return json({publication:'public beta',state:s.results})}
+ if(path==='/api/measure'){
+  if(request.method!=='POST'||request.headers.get('Origin')!==url.origin)return json({error:'Same-origin measurement required'},403);
+  if(request.headers.get('DNT')==='1')return new Response(null,{status:204,headers:security});
+  const body=await request.text();if(body.length>1500)return json({error:'Payload too large'},413);let d;try{d=JSON.parse(body)}catch{return json({error:'Invalid JSON'},400)}
+  if(!['visit','article','engaged'].includes(d.event)||!d.consent||!String(d.visitor).match(/^[a-f0-9-]{36}$/i))return json({error:'Invalid event'},400);
+  if(d.article&&!/^[a-zA-Z0-9_-]{1,80}$/.test(d.article))return json({error:'Invalid article'},400);
+  const clean=v=>String(v||'').replace(/[^a-zA-Z0-9._ -]/g,'').slice(0,80);
+  const day=new Date().toISOString().slice(0,10);await env.DB.batch([env.DB.prepare('INSERT INTO audience_events(day,event,article,visitor,referrer,campaign,source,medium) VALUES(?,?,?,?,?,?,?,?)').bind(day,d.event,d.article||'',d.visitor,clean(d.referrer),clean(d.campaign),clean(d.source),clean(d.medium)),env.DB.prepare("DELETE FROM audience_events WHERE day < date('now','-90 days')")]);return new Response(null,{status:204,headers:security});
+ }
+ if((path==='/'||path.startsWith('/article/'))&&['GET','HEAD'].includes(request.method)){
+  const edition=await cache(env,'edition')||INITIAL_EDITION;const report=path==='/'?null:edition.reports.find(r=>'/article/'+r.id===path);
+  if(path!=='/'&&!report)return new Response('Article not found',{status:404,headers:security});
+  return page(report,edition,url);
+ }
+ if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+url.origin+'/sitemap.xml\n',{headers:{...security,'Content-Type':'text/plain'}});
+ if(path==='/sitemap.xml'){
+  const d=await cache(env,'edition')||INITIAL_EDITION;return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.origin+'/</loc></url>'+d.reports.map(r=>'<url><loc>'+url.origin+'/article/'+esc(r.id)+'</loc><lastmod>'+esc(r.updated)+'</lastmod></url>').join('')+'</urlset>',{headers:{...security,'Content-Type':'application/xml'}});
+ }
+ if(ASSETS[path]&&request.method==='GET'){const a=ASSETS[path],bytes=Uint8Array.from(atob(a.data),c=>c.charCodeAt(0));return new Response(bytes,{headers:{...security,'Content-Type':a.mime}})}
+ if(!['/api/edition','/api/feed'].includes(path)&&!path.startsWith('/api/personal'))return new Response('Not found',{status:404,headers:security});
+ if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return json({error:'Same-origin request required'},403);
+ if(path==='/api/edition'){const d=await cache(env,'edition')||INITIAL_EDITION;return json(publicEdition(d,url,!d.publication_refreshed_at||Date.now()-Date.parse(d.publication_refreshed_at)>900000))}
+ if(path==='/api/feed'){const d=await cache(env,'feed')||INITIAL_FEED;return json(d)}
+ const backend=await cache(env,'backend');
+ if(backend){try{
+  const target=new URL(path+url.search,backend),headers=new Headers(request.headers);headers.delete('host');headers.delete('authorization');for(const key of [...headers.keys()])if(key.startsWith('oai-'))headers.delete(key);if(request.method!=='GET')headers.set('Origin',new URL(backend).origin);
+  const response=await fetch(target,{method:request.method,headers,body:['GET','HEAD'].includes(request.method)?undefined:await request.arrayBuffer(),redirect:'manual',signal:AbortSignal.timeout(7000)});
+  if(response.status<500&&response.status!==530&&(response.headers.get('content-type')||'').includes('application/json')){const out=new Headers(response.headers);for(const [k,v]of Object.entries(security))out.set(k,v);return new Response(response.body,{status:response.status,headers:out})}
+ }catch{}}
+ if(path.startsWith('/api/personal'))return json({error:'Personal monitoring is temporarily unavailable. Your saved configuration is retained. Ordinary reporting remains available.'},503);
+ if(path==='/api/feed'){const data=await cache(env,'feed')||INITIAL_FEED;data.limitations=[...(data.limitations||[]),'Saved source observations; live monitoring is temporarily unavailable.'];return json(data)}
+ return json(publicEdition(await cache(env,'edition')||INITIAL_EDITION,url,true));
+}};

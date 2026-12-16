@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const source=await readFile(new URL('../dist/server/index.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const env={DB:{prepare(){return {bind(){return this},async first(){return null},async all(){return {results:[]}}}},async batch(){return []}}};
+const origin='https://news-platform-beta.viniguicoelho.chatgpt.site';
+const get=path=>worker.fetch(new Request(origin+path),env);
+let r=await get('/');assert.equal(r.status,200);const home=await r.text();assert(home.includes('Ink &amp; Vermilion'));assert(home.includes('href="/article/'));assert(!home.includes('Local editorial evaluation'));
+r=await get('/api/edition?broad=true&style=full');const edition=await r.json();assert(edition.reports.length>=7);assert(!edition.reports.some(r=>r.private||r.objective_id));const report=edition.reports[0];
+r=await get('/article/'+report.id);const article=await r.text();assert.equal(r.status,200);assert(article.includes(report.title.replaceAll('&','&amp;')));assert(article.includes('application/ld+json'));assert(article.includes('rel="canonical"'));assert(article.includes('Original sources'));assert(article.includes(report.sections[0].text.slice(0,50).replaceAll('&','&amp;')));
+r=await get('/article/not-a-real-id');assert.equal(r.status,404);
+r=await get('/sitemap.xml');assert((await r.text()).includes('/article/'+report.id));r=await get('/robots.txt');assert((await r.text()).includes('Disallow: /api/'));
+r=await get('/.runtime/publication.json');assert.equal(r.status,404);r=await get('/api/publish');assert.equal(r.status,403);
+r=await worker.fetch(new Request(origin+'/api/measure',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({event:'visit',visitor:'a'.repeat(36)})}),env);assert.equal(r.status,400);
+r=await worker.fetch(new Request(origin+'/api/measure',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({consent:true,event:'visit',visitor:'a'.repeat(36)})}),env);assert.equal(r.status,204);
+console.log(JSON.stringify({checks:15,articles:edition.reports.length,ssr_article:report.id,result:'passed'}));

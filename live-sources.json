@@ -1,0 +1,112 @@
+[
+  {
+    "id": "nasa",
+    "url": "https://www.nasa.gov/feed/",
+    "type": "rss",
+    "category": "science",
+    "geography": [
+      "global"
+    ],
+    "official": true,
+    "name": "NASA",
+    "kind": "official institution",
+    "excerpt_allowed": true
+  },
+  {
+    "id": "usgs",
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson",
+    "type": "earthquake",
+    "category": "security",
+    "geography": [
+      "global"
+    ],
+    "official": true,
+    "name": "USGS earthquakes",
+    "kind": "official institution",
+    "excerpt_allowed": true
+  },
+  {
+    "id": "nws-fl",
+    "url": "https://api.weather.gov/alerts/active?area=FL",
+    "type": "weather",
+    "category": "emergency",
+    "geography": [
+      "US",
+      "Florida"
+    ],
+    "official": true,
+    "name": "National Weather Service \u00b7 Florida",
+    "kind": "official institution",
+    "excerpt_allowed": true
+  },
+  {
+    "id": "fed",
+    "name": "Federal Reserve Board",
+    "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+    "type": "rss",
+    "category": "finance",
+    "geography": [
+      "US"
+    ],
+    "official": true,
+    "kind": "government announcements",
+    "excerpt_allowed": true,
+    "terms": "https://www.federalreserve.gov/disclaimer.htm"
+  },
+  {
+    "id": "plos",
+    "name": "PLOS Biology",
+    "url": "https://journals.plos.org/plosbiology/feed/atom",
+    "type": "atom",
+    "category": "science",
+    "geography": [
+      "global"
+    ],
+    "official": false,
+    "kind": "scientific publication",
+    "excerpt_allowed": true,
+    "terms": "https://journals.plos.org/plosbiology/s/licenses-and-copyright"
+  },
+  {
+    "id": "who",
+    "name": "World Health Organization",
+    "url": "https://www.who.int/rss-feeds/news-english.xml",
+    "type": "rss",
+    "category": "health",
+    "geography": [
+      "global"
+    ],
+    "official": true,
+    "kind": "public health",
+    "excerpt_allowed": false,
+    "terms": "https://www.who.int/about/policies/publishing/copyright"
+  },
+  {
+    "id": "agencia",
+    "name": "Ag\u00eancia Brasil",
+    "url": "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml",
+    "type": "rss",
+    "category": "general",
+    "geography": [
+      "Brazil"
+    ],
+    "official": false,
+    "kind": "news agency",
+    "excerpt_allowed": false,
+    "terms": "https://agenciabrasil.ebc.com.br/sobre"
+  },
+  {
+    "id": "sec",
+    "name": "US Securities and Exchange Commission",
+    "url": "https://www.sec.gov/news/pressreleases.rss",
+    "type": "rss",
+    "category": "finance",
+    "geography": [
+      "US"
+    ],
+    "official": true,
+    "kind": "regulatory agency",
+    "excerpt_allowed": true,
+    "terms": "https://www.sec.gov/about/website-policies"
+  }
+]

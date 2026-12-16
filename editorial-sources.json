@@ -1,0 +1,145 @@
+[
+  {
+    "id": "c3s-november",
+    "url": "https://climate.copernicus.eu/surface-air-temperature-november-2026",
+    "name": "Copernicus Climate Change Service / ECMWF",
+    "institution": "ECMWF",
+    "kind": "international research institution",
+    "topics": [
+      "environment",
+      "science"
+    ],
+    "geography": [
+      "global"
+    ],
+    "selector": "main",
+    "use": "Attributed factual synthesis; C3S/ECMWF credit retained",
+    "terms": "https://climate.copernicus.eu/privacy-policy",
+    "published": null
+  },
+  {
+    "id": "noaa-global",
+    "url": "https://www.ncei.noaa.gov/news/global-climate-202611",
+    "name": "NOAA National Centers for Environmental Information",
+    "institution": "NOAA",
+    "kind": "statistical agency",
+    "topics": [
+      "environment",
+      "science"
+    ],
+    "geography": [
+      "global"
+    ],
+    "selector": "article",
+    "use": "US government factual reporting; third-party images excluded",
+    "terms": "https://www.noaa.gov/disclaimer",
+    "published": "2026-12-09"
+  },
+  {
+    "id": "nasa-gistemp",
+    "url": "https://data.giss.nasa.gov/gistemp/",
+    "name": "NASA GISS",
+    "institution": "NASA",
+    "kind": "public research database",
+    "topics": [
+      "environment",
+      "science"
+    ],
+    "geography": [
+      "global"
+    ],
+    "selector": "main",
+    "use": "US government data; attribution retained",
+    "terms": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+    "published": null
+  },
+  {
+    "id": "wmo-enso",
+    "url": "https://wmo.int/news/media-centre/record-breaking-el-nino-set-continue-until-least-march-2027",
+    "name": "World Meteorological Organization",
+    "institution": "WMO",
+    "kind": "international organization",
+    "topics": [
+      "environment",
+      "health"
+    ],
+    "geography": [
+      "global"
+    ],
+    "selector": "article",
+    "use": "Factual synthesis with attribution; no copied photography",
+    "terms": "https://wmo.int/copyright",
+    "published": "2026-12-03"
+  },
+  {
+    "id": "cornell-climate",
+    "url": "https://nrcc.cornell.edu/services/blog/2026/12/01/",
+    "name": "Northeast Regional Climate Center, Cornell University",
+    "institution": "Cornell University",
+    "kind": "university",
+    "topics": [
+      "environment",
+      "science"
+    ],
+    "geography": [
+      "US"
+    ],
+    "selector": "main",
+    "use": "Factual synthesis, short evidence excerpts only; no copied article or imagery",
+    "terms": "https://www.cornell.edu/copyright.cfm",
+    "published": "2026-12-01"
+  },
+  {
+    "id": "fda-enforcement",
+    "url": "https://api.fda.gov/drug/enforcement.json?limit=5&sort=report_date:desc",
+    "type": "fda-enforcement",
+    "name": "US Food and Drug Administration / openFDA",
+    "institution": "FDA",
+    "kind": "regulatory agency",
+    "topics": [
+      "health"
+    ],
+    "geography": [
+      "US"
+    ],
+    "use": "US government public structured enforcement data; record dates and recall dates kept distinct",
+    "terms": "https://open.fda.gov/terms/",
+    "published": null
+  },
+  {
+    "id": "mgb-newsroom",
+    "url": "https://www.massgeneralbrigham.org/en/about/newsroom",
+    "name": "Mass General Brigham newsroom",
+    "institution": "Mass General Brigham",
+    "kind": "healthcare organization",
+    "topics": [
+      "health",
+      "science"
+    ],
+    "geography": [
+      "US"
+    ],
+    "selector": "main",
+    "use": "Factual synthesis only; no article or imagery copying",
+    "terms": "https://www.massgeneralbrigham.org/en/notices/terms-of-use",
+    "published": null
+  },
+  {
+    "id": "nvidia-news",
+    "url": "https://nvidianews.nvidia.com/releases.xml",
+    "type": "rss-corpus",
+    "name": "NVIDIA newsroom",
+    "institution": "NVIDIA",
+    "kind": "corporate announcement",
+    "topics": [
+      "technology",
+      "finance"
+    ],
+    "geography": [
+      "global"
+    ],
+    "use": "Attributed factual synthesis; corporate claims are not independent verification",
+    "terms": "https://www.nvidia.com/en-us/about-nvidia/legal-info/",
+    "published": null
+  }
+]

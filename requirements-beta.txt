@@ -1,0 +1,2 @@
+gunicorn==27.0.1
+beautifulsoup4==4.14.3
