@@ -37,6 +37,8 @@ def numbers(text):
  # Primary publishers often spell small quantities out (e.g. "Thirty papers").
  # Normalize those supported quantities without an extra inference/repair call.
  words={'ten':10,'eleven':11,'twelve':12,'thirteen':13,'fourteen':14,'fifteen':15,'sixteen':16,'seventeen':17,'eighteen':18,'nineteen':19,'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,'seventy':70,'eighty':80,'ninety':90}
+ units={'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9}
+ text=re.sub(r'\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b',lambda m:str(words[m.group(1).lower()]+units[m.group(2).lower()]),text,flags=re.I)
  text=re.sub(r'\b('+('|'.join(words))+r')\b',lambda m:str(words[m.group(0).lower()]),text,flags=re.I)
  def mixed(m):
   return format(Decimal(m.group(1))+Decimal(m.group(2))/Decimal(m.group(3)),'f') if int(m.group(3)) else m.group(0)

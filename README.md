@@ -4,6 +4,8 @@
 
 LACUNA is a news publication with automated source acquisition, AI-assisted reporting and inspectable evidence. It supports editable reading preferences, source and topic filtering, saved articles, critical display exceptions and four persistent themes: Ink & Vermilion, Ivory, Minimal Graphite and Minimal Light.
 
+Readers can opt into coarse manual locality ranking, inspect raw evidence and checked editorial perspectives, explore adjacent topics, and use Rapid Read with adjustable speed. Persistent accounts store communication profiles, custom monitoring feeds and feedback separately from the public publication. Free briefings select actual stored reporting and permitted public-source observations; they do not claim new AI synthesis or translation.
+
 [Read the publication](https://news-platform-beta.viniguicoelho.chatgpt.site/).
 
 ## Run locally
@@ -40,6 +42,7 @@ python3 -m venv .venv
 pip install -r requirements-beta.txt
 python3 -m unittest discover -s tests -p 'test_news003.py'
 python3 -m unittest discover -s tests -p 'test_release_beta.py'
+python3 -m unittest discover -s tests -p 'test_lacuna003.py'
 node --check assets/editorial-ui.js
 ```
 
@@ -53,7 +56,9 @@ For your own deployment, configure your Sites project ID in `public-site/.openai
 
 ## Boundaries and privacy
 
-Coverage is selective. Automated evidence checks are distinguished from human editorial review and may miss errors. Individual source monitoring is experimental; hosted personal AI reporting is unavailable in public mode. Browser sessions are not full accounts with recovery. Critical display exceptions are separate from interruptive notifications, which are disabled.
+Coverage is selective. Automated evidence checks are distinguished from human editorial review and may miss errors. Accounts use password hashing, expiring server sessions and a one-time recovery code; email verification/delivery/recovery is not configured. Save the recovery code privately. Source monitoring and generated interpretation remain experimental. Critical display exceptions are separate from interruptive notifications, which are disabled.
+
+Stripe hosted Checkout, customer portal, signed webhooks, account-bound entitlements, controlled premium tasks and private result caching are implemented. **Checkout and paid generation are unconfigured and unavailable in the current publication**, following the owner's decision. Signed synthetic contract checks are not real Stripe end-to-end transactions or revenue. FreeAI is also disabled pending a token and explicit data-handling/terms acknowledgement; private reader material is never routed to FreeAI. Paid APIs require a separately authorized budget and approved provider. See [activation and operating instructions](docs/INTELLIGENCE-OPERATIONS.md), [service settings](service.env.example), the [read-only public feed contract](docs/PUBLIC-FEED.md) and [optional remote-worker recipe](deploy/compose.remote.yml).
 
 Reading preferences, saved articles and theme selections stay in the browser. Audience measurement is off by default, opt-in and respects Do Not Track. Production databases, reader objectives, source captures, prompt caches, publication tokens and API credentials are excluded from this repository.
 

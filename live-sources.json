@@ -108,5 +108,34 @@
     "kind": "regulatory agency",
     "excerpt_allowed": true,
     "terms": "https://www.sec.gov/about/website-policies"
+  },
+  {
+    "id": "mit",
+    "url": "https://news.mit.edu/rss/feed",
+    "type": "rss",
+    "category": "technology",
+    "geography": [
+      "US",
+      "global"
+    ],
+    "official": false,
+    "name": "MIT News",
+    "kind": "university",
+    "excerpt_allowed": true,
+    "terms": "https://news.mit.edu/terms-use"
+  },
+  {
+    "id": "ecb",
+    "url": "https://www.ecb.europa.eu/rss/press.html",
+    "type": "rss",
+    "category": "finance",
+    "geography": [
+      "Europe"
+    ],
+    "official": true,
+    "name": "European Central Bank",
+    "kind": "financial institution",
+    "excerpt_allowed": true,
+    "terms": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html"
   }
 ]

@@ -9,7 +9,10 @@ STATE=os.environ.get('NEWS_STATE',str(ROOT/'state/live-news.json'))
 def application(environ,start_response):
  path=environ.get('PATH_INFO','/');status='200 OK'
  extra=[]
- if path.startswith('/api/personal'):
+ if path.startswith(('/api/service','/api/stripe/')):
+  from reader_service import handle
+  status,result,extra=handle(environ,STATE);body=json.dumps(result).encode();mime='application/json'
+ elif path.startswith('/api/personal'):
   try:
    from personal_api import handle
    status,result,extra=handle(environ,STATE);body=json.dumps(result).encode();mime='application/json'
@@ -21,7 +24,7 @@ def application(environ,start_response):
   if os.environ.get('NEWS_PUBLIC_BETA')=='1':html=html.replace('Local editorial evaluation · Unpublished','Public beta · limited coverage')
   body=html.encode();mime='text/html; charset=utf-8'
  elif path=='/live-news.html':body=(ROOT/'live-news.html').read_bytes();mime='text/html; charset=utf-8'
- elif path.startswith('/assets/') and path[8:] in {'editorial.css','editorial-ui.js','intelligence-ui.js','climate-photo.jpg','ocean-sunset.jpg','temperature-map.png','storm-cyclones.jpg','artemis-kazakhstan.jpg'}:
+ elif path.startswith('/assets/') and path[8:] in {'editorial.css','editorial-ui.js','intelligence-ui.js','geography.js','editorial-modes.js','reader-tools.js','service-ui.js','climate-photo.jpg','ocean-sunset.jpg','temperature-map.png','storm-cyclones.jpg','artemis-kazakhstan.jpg'}:
   asset=ROOT/'assets'/path[8:]
   if not asset.is_file():status='404 Not Found';body=b'Asset unavailable';mime='text/plain'
   else:body=asset.read_bytes();mime={'.css':'text/css','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png'}[asset.suffix]
@@ -39,6 +42,8 @@ def main():
  stop=threading.Event()
  threading.Thread(target=scheduler,args=(STATE,300,stop),daemon=True).start()
  if os.environ.get('NEWS_NO_EDITORIAL')!='1':threading.Thread(target=cycle,args=(STATE,stop),daemon=True).start()
+ from reader_service import schedule as service_schedule
+ threading.Thread(target=service_schedule,args=(STATE,stop),daemon=True).start()
  from intelligence_worker import loop
  threading.Thread(target=loop,args=(STATE,stop),daemon=True).start()
  if os.environ.get('NEWS_PRIMARY_DESK')=='1':

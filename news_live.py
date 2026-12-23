@@ -120,7 +120,10 @@ def _collect(path):
  run['finished']=now();state['runs']=(state['runs']+[run])[-60:];state['updated']=now()
  # Retain all runs and source versions; never prune historical evidence on collection.
  (archive/('run-'+run['started'].replace(':','-')+'.json')).write_text(json.dumps(run,indent=2))
- temp=path.with_suffix('.tmp');temp.write_text(json.dumps(state,indent=2,ensure_ascii=False));os.replace(temp,path)
+ temp=path.with_suffix('.tmp')
+ with temp.open('w') as out:json.dump(state,out,indent=2,ensure_ascii=False);out.flush();os.fsync(out.fileno())
+ os.replace(temp,path)
+ with path.with_suffix('.last-good.json').open('w') as out:json.dump(state,out,ensure_ascii=False);out.flush();os.fsync(out.fileno())
  return run
 
 def collect(path):

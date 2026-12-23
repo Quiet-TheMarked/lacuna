@@ -93,7 +93,7 @@ def units_for(doc):
  # Source-relative locators remain stable within an immutable capture, not across revisions.
  result=[]
  for i,text in enumerate(doc['paragraphs']):
-  if len(text)<85:continue
+  if len(text)<85 and not (len(text)>=15 and re.search(r'\d',text)):continue
   if any(x in text.lower() for x in ['cookie','subscribe','privacy policy','contact us','related news']):continue
   result.append({'id':doc['id']+':p'+str(i+1),'source':doc['id'],'text':text,'capture_sha256':doc['capture_sha256']})
  return result
@@ -263,8 +263,10 @@ def edition_payload(state,query):
   normal=source_match and (r['category'] in topics or 'all' in topics) and (geo=='global' or geo in r['geography'] or 'global' in r['geography']) and (not keywords or any(k in json.dumps([r['title'],r['sections']]).lower() for k in keywords))
   override=pref('exceptions','true')=='true' and assessment['eligible'] and assessment['geographically_compatible']
   if not (broad or normal or override):continue
-  row=dict(r);row['body']=r['sections'] if style=='full' else r.get('variants',{}).get(style,r.get('variants',{}).get('explanatory',r['sections']));row['critical_policy']=assessment;row['exception']=bool(not normal and not broad and override);row['reading_style']=style if style=='full' or style in r.get('variants',{}) else 'full'
-  row['documents']=list({d['url']:d for d in r.get('documents',[])}.values())
+  from editorial_views import enrich,adjacent
+  row=enrich(r);from event_identity import related
+  row['related_reporting']=related(r,list(edition['reports'].values()));row['adjacent']=adjacent(r,list(edition['reports'].values()));row['body']=r['sections'] if style=='full' else r.get('variants',{}).get(style,r.get('variants',{}).get('explanatory',r['sections']));row['critical_policy']=assessment;row['exception']=bool(not normal and not broad and override);row['reading_style']=style if style=='full' or style in r.get('variants',{}) else 'full'
+  row['documents']=list({(d['id'],d.get('capture_sha256')):d for d in r.get('documents',[])}.values())
   row['freshness']='Evidence current to acquisition times shown; not continuous verification';row['source_health']={s:acquisition['health'].get(s,{}) for s in r['source_ids']};rows.append(row)
  archive=[]
  if any(r.get('policy')=='news-003-general-v1' for r in rows):

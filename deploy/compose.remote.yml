@@ -1,0 +1,18 @@
+# Optional single remote producer; no server is created by this configuration.
+services:
+  producer:
+    build:
+      context: ..
+    restart: unless-stopped
+    env_file:
+      - ../production.env.example
+      - ../.runtime/service.env
+    environment:
+      BIND_HOST: 0.0.0.0
+      PORT: 8882
+    ports:
+      - 127.0.0.1:8882:8882
+    volumes:
+      - publication-data:/data
+volumes:
+  publication-data:

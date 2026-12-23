@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS private_reports(id TEXT PRIMARY KEY,tenant TEXT,objec
    if status==304 and prior:
     doc=json.loads(prior['doc']);method=doc['method']
     original=self.root/'captures'/prior['source_id']/(prior['sha']+'.raw')
-    if doc.get('parser_version')!=2 and original.exists():raw=original.read_bytes()
+    if doc.get('parser_version')!=3 and original.exists():raw=original.read_bytes()
     else:
      with self.connect() as d:d.execute('UPDATE captures SET checked=? WHERE url=?',(time.time(),url))
      return doc
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS private_reports(id TEXT PRIMARY KEY,tenant TEXT,objec
     ok,_=allowed(target,self.root/'policies')
     if not ok:raise ValueError('Discovered feed is restricted')
     raw,h,status,final=request(target);size+=len(raw);doc=parse(raw,final,h.get('content-type',''))
-   doc['parser_version']=2
+   doc['parser_version']=3
    method=doc['method'];sha=hashlib.sha256(raw).hexdigest();sid='public-'+hashlib.sha256(url.encode()).hexdigest()[:16]
    path=self.root/'captures'/sid;path.mkdir(parents=True,exist_ok=True);rawpath=path/(sha+'.raw')
    if not rawpath.exists():rawpath.write_bytes(raw)

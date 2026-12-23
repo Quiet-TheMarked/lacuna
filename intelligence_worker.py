@@ -19,7 +19,7 @@ def corpus(state):
     except ValueError:pass
  live=read(state,{});counts={}
  for e in sorted(live.get('events',{}).values(),key=lambda e:e.get('published') or '',reverse=True):
-  if e['source'] not in {'fed','plos','nasa','bls','nih','sec','energy'} or counts.get(e['source'],0)>=int(os.environ.get('NEWS_LEADS_PER_SOURCE','20')) or not e.get('excerpt'):continue
+  if e['source'] not in {'fed','plos','nasa','bls','nih','sec','energy','mit','ecb'} or counts.get(e['source'],0)>=int(os.environ.get('NEWS_LEADS_PER_SOURCE','20')) or not e.get('excerpt'):continue
   counts[e['source']]=counts.get(e['source'],0)+1
   documents.insert(0,{'id':'lead-'+e['id'],'title':e['title'],'url':e['url'],'institution':e.get('source_name',e['source']),'category':e['category'],'kind':'government announcement' if e['source']=='fed' else 'scientific publication' if e['source']=='plos' else 'research institution','published':e.get('published'),'acquired':e.get('first_seen'),'capture_sha256':e['capture_sha256'],'content_sha256':e['fingerprint'],'paragraphs':[e['title'],e['excerpt']],'links':[],'geography':e['geography']})
  return documents

@@ -24,3 +24,13 @@
 !primary_reporting.py
 
 !reporting_model.py
+
+!reader_service.py
+!premium_reporting.py
+!editorial_views.py
+!regional_acquisition.py
+!regional-sources.json
+
+!event_identity.py
+
+!regional_reporting.py

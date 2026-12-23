@@ -1,0 +1,5 @@
+[
+ {"id":"prodam-sp","url":"https://portal.prodam.sp.gov.br/acesso-a-informacao/compras-publicas","institution":"PRODAM-SP","locations":["BR-SP-SAO","BR-SP","BR"],"type":"structured municipal procurement notices","use":"Report individual documented notices, not the index as a news article","frequency":3600},
+ {"id":"prefeitura-gestao","url":"https://prefeitura.sp.gov.br/web/gestao/noticias","institution":"Prefeitura de São Paulo","locations":["BR-SP-SAO"],"type":"municipal newsroom","use":"Follow permitted article links only; access errors retained","frequency":3600},
+ {"id":"agencia-sp","url":"https://agenciasp.sp.gov.br/feed/","institution":"Agência SP","locations":["BR-SP"],"type":"regional publication feed","use":"Acquire and investigate current items when permitted","frequency":900}
+]

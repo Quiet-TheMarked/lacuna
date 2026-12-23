@@ -11,7 +11,7 @@ function publicEdition(data,url,offline){
  });
  for(const r of d.reports){r.body=style==='full'?r.sections:(r.variants?.[style]||r.sections);r.reading_style=style==='full'||r.variants?.[style]?style:'full';r.exception=!!(!broad&&!decisions.get(r.id).normal&&decisions.get(r.id).critical);if(offline&&r.critical_policy)r.critical_policy.eligible=false}
 
- d.reports.sort((a,b)=>Math.max(...b.documents.map(x=>Date.parse(x.published)||0))-Math.max(...a.documents.map(x=>Date.parse(x.published)||0)));if(offline)d.status='Public beta · last saved edition; updates delayed';return d;
+ d.reports.sort((a,b)=>Math.max(...b.documents.map(x=>Date.parse(x.published)||0))-Math.max(...a.documents.map(x=>Date.parse(x.published)||0)));const places=(q.get('places')||'').split(',').map(x=>LacunaGeo.resolve(x)).filter(Boolean);if(places.length&&!broad)d.reports=LacunaGeo.rank(d.reports,places);d.geographic_scope={mode:places.length&&!broad?'explicit location ranking':'off',places,broad_coverage_retained:true};if(offline)d.status='Public beta · last saved edition; updates delayed';return d;
 }
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pageAsset=()=>new TextDecoder().decode(Uint8Array.from(atob(ASSETS['/'].data),c=>c.charCodeAt(0)));
@@ -73,16 +73,18 @@ export default {async fetch(request,env){
   const d=await cache(env,'edition')||INITIAL_EDITION;return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.origin+'/</loc></url>'+d.reports.map(r=>'<url><loc>'+url.origin+'/article/'+esc(r.id)+'</loc><lastmod>'+esc(r.updated)+'</lastmod></url>').join('')+'</urlset>',{headers:{...security,'Content-Type':'application/xml'}});
  }
  if(ASSETS[path]&&request.method==='GET'){const a=ASSETS[path],bytes=Uint8Array.from(atob(a.data),c=>c.charCodeAt(0));return new Response(bytes,{headers:{...security,'Content-Type':a.mime}})}
- if(!['/api/edition','/api/feed'].includes(path)&&!path.startsWith('/api/personal'))return new Response('Not found',{status:404,headers:security});
- if(request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return json({error:'Same-origin request required'},403);
+ if(!['/api/edition','/api/feed','/api/v1/reports'].includes(path)&&!path.startsWith('/api/personal')&&!path.startsWith('/api/service')&&path!=='/api/stripe/webhook')return new Response('Not found',{status:404,headers:security});
+ if(path!=='/api/stripe/webhook'&&request.method!=='GET'&&request.headers.get('Origin')!==url.origin)return json({error:'Same-origin request required'},403);
  if(path==='/api/edition'){const d=await cache(env,'edition')||INITIAL_EDITION;return json(publicEdition(d,url,!d.publication_refreshed_at||Date.now()-Date.parse(d.publication_refreshed_at)>900000))}
+ if(path==='/api/v1/reports'){const d=publicEdition(await cache(env,'edition')||INITIAL_EDITION,url,true);return json({schema:'lacuna.public.reports.v1',geographic_scope:d.geographic_scope,updated:d.updated,items:d.reports.map(r=>({id:r.id,url:url.origin+'/article/'+r.id,title:r.title,summary:r.standfirst,category:r.category,published:r.created,updated:r.updated,source_publication_dates:r.documents.map(d=>d.published).filter(Boolean),locations:r.locations||[],relevance:r.local_relevance||null,sources:r.documents.map(d=>({url:d.url,title:d.title,institution:d.institution})),method:r.method}))})}
  if(path==='/api/feed'){const d=await cache(env,'feed')||INITIAL_FEED;return json(d)}
  const backend=await cache(env,'backend');
  if(backend){try{
   const target=new URL(path+url.search,backend),headers=new Headers(request.headers);headers.delete('host');headers.delete('authorization');for(const key of [...headers.keys()])if(key.startsWith('oai-'))headers.delete(key);if(request.method!=='GET')headers.set('Origin',new URL(backend).origin);
-  const response=await fetch(target,{method:request.method,headers,body:['GET','HEAD'].includes(request.method)?undefined:await request.arrayBuffer(),redirect:'manual',signal:AbortSignal.timeout(7000)});
+  const response=await fetch(target,{method:request.method,headers,body:['GET','HEAD'].includes(request.method)?undefined:await request.arrayBuffer(),redirect:'manual',signal:AbortSignal.timeout(path.startsWith('/api/service')?30000:7000)});
   if(response.status<500&&response.status!==530&&(response.headers.get('content-type')||'').includes('application/json')){const out=new Headers(response.headers);for(const [k,v]of Object.entries(security))out.set(k,v);return new Response(response.body,{status:response.status,headers:out})}
  }catch{}}
+ if(path.startsWith('/api/service')||path==='/api/stripe/webhook')return json({error:'Account/payment service is temporarily unavailable. Existing public reporting remains readable. No entitlement was inferred from a redirect.'},503);
  if(path.startsWith('/api/personal'))return json({error:'Personal monitoring is temporarily unavailable. Your saved configuration is retained. Ordinary reporting remains available.'},503);
  if(path==='/api/feed'){const data=await cache(env,'feed')||INITIAL_FEED;data.limitations=[...(data.limitations||[]),'Saved source observations; live monitoring is temporarily unavailable.'];return json(data)}
  return json(publicEdition(await cache(env,'edition')||INITIAL_EDITION,url,true));

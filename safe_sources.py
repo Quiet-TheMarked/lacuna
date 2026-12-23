@@ -94,6 +94,7 @@ def parse(raw,url,content_type=''):
   published=m.get('content') if m else None
   authors=[x.get('content') for x in soup.find_all('meta',attrs={'name':'citation_author'}) if x.get('content')]
   license_tag=soup.find('link',rel='license');license_url=urljoin(url,license_tag['href']) if license_tag and license_tag.get('href') else None
+  if license_url and urlsplit(license_url).scheme not in {'http','https'}:license_url=None
   if not published:
    element=soup.find('time',attrs={'datetime':True})
    if element:published=element.get('datetime')
@@ -109,13 +110,22 @@ def parse(raw,url,content_type=''):
   for x in soup(['script','style','nav','footer','header','form','svg','noscript']):x.decompose()
   body=soup.select_one('#artText') or soup.find('article') or soup.find('main') or soup.body or soup
   links=[{'title':a.get_text(' ',strip=True)[:180],'url':urljoin(url,a['href'])} for a in body.find_all('a',href=True) if len(a.get_text(' ',strip=True))>12][:160]
-  paragraphs=[]
-  for x in body.find_all(['p','li','h2','h3']):
-   s=' '.join(x.get_text(' ',strip=True).split())
-   if x.find_parent('li') or len(s)<65 or len(s)>6000 or s in paragraphs:continue
-   paragraphs.append(s)
+  media=[]
+  for fig in body.find_all('figure'):
+   caption=fig.find('figcaption');image=fig.find('img');media.append({'caption':caption.get_text(' ',strip=True) if caption else '', 'image_url':urljoin(url,image.get('src','')) if image else None,'role':'illustration','depicted_event_date':None,'chronology':'Image/caption dates must be established independently; document publication is not the depicted event date.'})
+  paragraphs=[];structure=[];heading=''
+  for x in body.find_all(['p','li','h2','h3','h4','blockquote','table']):
+   if x.find_parent(['figcaption','table','blockquote']) or x.find_parent('li'):continue
+   text=' '.join(x.get_text(' ',strip=True).split())
+   if x.name in {'h2','h3','h4'}:
+    heading=text;structure.append({'type':'heading','level':int(x.name[1]),'text':text});continue
+   if not text or len(text)>16000 or text in paragraphs:continue
+   if len(text)<15 and x.name not in {'li','table'}:continue
+   row={'type':x.name,'text':text,'heading':heading,'paragraph_index':len(paragraphs)}
+   if x.name=='table':row['rows']=[[cell.get_text(' ',strip=True) for cell in tr.find_all(['th','td'])] for tr in x.find_all('tr')]
+   structure.append(row);paragraphs.append(text)
   if sum(map(len,paragraphs))<300 and feeds:return {'method':'feed-discovery','feeds':feeds,'title':title,'paragraphs':[],'links':links,'published':published}
   if sum(map(len,paragraphs))<150:raise ValueError('Insufficient public source text; dynamic/paywalled/empty page held')
-  return {'method':kind,'title':title,'authors':authors,'license_url':license_url,'paragraphs':paragraphs[:100],'links':links,'feeds':feeds,'published':published}
+  return {'method':kind,'title':title,'authors':authors,'license_url':license_url,'paragraphs':paragraphs[:160],'structure':structure,'media':media,'chronology':{'document_published':published,'event_date':None,'event_date_basis':'Not inferred from publication or illustration'},'links':links,'feeds':feeds,'published':published}
  if not paragraphs:raise ValueError('No usable source records; empty and unavailable are distinct')
  return {'method':kind,'title':title,'paragraphs':paragraphs,'links':links,'feeds':[],'published':published}

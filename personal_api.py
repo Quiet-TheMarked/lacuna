@@ -13,6 +13,9 @@ def handle(environ,state):
  session,fresh=store.session(cookies['news_session'].value if 'news_session' in cookies else None);tenant=session['tenant'];path=environ['PATH_INFO'];method=environ.get('REQUEST_METHOD','GET');headers=[]
  if fresh:headers.append(('Set-Cookie','news_session='+fresh+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000'))
  public=os.environ.get('NEWS_PUBLIC_BETA')=='1'
+ from reader_service import account
+ signed_in=account(store,environ)
+ if signed_in:tenant=signed_in['tenant']
  if public:headers=[(k,v+'; Secure') if k=='Set-Cookie' else (k,v) for k,v in headers]
  bundles=json.loads((Path(__file__).parent/'intelligence-bundles.json').read_text())
  with store.connect() as d:
@@ -48,9 +51,17 @@ def handle(environ,state):
     if db.execute('SELECT n FROM beta_limits WHERE bucket=? AND window=?',(bucket,window)).fetchone()[0]>20:return '429 Too Many Requests',{'error':'Please wait a minute before more monitoring changes.'},headers
     own=db.execute('SELECT count(*) FROM objectives WHERE tenant=?',(tenant,)).fetchone()[0];sources=db.execute('SELECT count(*) FROM sources WHERE tenant=?',(tenant,)).fetchone()[0];total=db.execute('SELECT count(*) FROM sources WHERE active=1').fetchone()[0]
    if path.endswith('/objectives') and own>=4:return '429 Too Many Requests',{'error':'This beta supports four objectives per browser session.'},headers
-   if path.endswith(('/sources','/bundle')) and (sources>=8 or total>=100):return '503 Service Unavailable',{'error':'Beta monitoring capacity reached. Existing monitoring continues.'},headers
+   from reader_service import member,price
+   source_limit=price()['sources'] if signed_in and member(store,signed_in['id'])['active'] else 8
+   if path.endswith(('/sources','/bundle')) and (sources>=source_limit or total>=100):return '503 Service Unavailable',{'error':'Beta monitoring capacity reached. Existing monitoring continues.'},headers
   if path=='/api/personal/objectives':result={'id':store.create_objective(tenant,data)}
   elif path=='/api/personal/sources':result={'id':store.add_source(tenant,data)}
+  elif path=='/api/personal/delete':
+   obj=store.objective(tenant,data['objective_id'])
+   with store.connect() as d:
+    for table in ['sources','jobs','private_reports']:d.execute('DELETE FROM '+table+' WHERE tenant=? AND objective_id=?',(tenant,obj['id']))
+    d.execute('DELETE FROM objectives WHERE tenant=? AND id=?',(tenant,obj['id']))
+   result={'deleted':True}
   elif path=='/api/personal/run':result={'job':store.enqueue(tenant,data['objective_id'])}
   elif path=='/api/personal/consent':store.revoke(tenant,data['objective_id'],data.get('active',True),data.get('allow_hosted',False));result={'updated':True}
   elif path=='/api/personal/update':
