@@ -12,15 +12,31 @@ def publish():
  relay=json.loads(relayfile.read_text()) if relayfile.exists() else {}
  if relay.get('started')==started:urls=[relay['url']]
  else:
-  # Startup announcements age out of --tail after sustained traffic. Read only
-  # the first five minutes of this container, then retain its restart-bound URL.
-  from datetime import datetime
-  cutoff=int(datetime.fromisoformat(started.replace('Z','+00:00')).timestamp())+300
-  logs=subprocess.run(['docker','logs','--until',str(cutoff),'news-platform-public-tunnel'],capture_output=True,text=True,check=True)
+  # Retain the address per container start. Log timestamps can use a different
+  # clock from inspect timestamps, so do not filter startup records by date.
+  logs=subprocess.run(['docker','logs','--tail','1000','news-platform-public-tunnel'],capture_output=True,text=True,check=True)
   urls=re.findall(r'https://[a-z0-9-]+\.trycloudflare\.com',logs.stdout+logs.stderr)
-  if urls:
-   relayfile.write_text(json.dumps({'started':started,'url':urls[-1]}));relayfile.chmod(0o600)
+  if not urls:
+   # One-time streaming fallback when startup has aged out of recent logs.
+   proc=subprocess.Popen(['docker','logs','news-platform-public-tunnel'],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+   for line in proc.stdout:
+    found=re.findall(r'https://[a-z0-9-]+\.trycloudflare\.com',line)
+    if found:urls=found[-1:]
+   if proc.wait(timeout=30):raise ValueError('Unable to read relay startup records')
+  if urls:relay={'started':started,'url':urls[-1],'failures':0}
  if not urls:raise ValueError('No active public relay recorded')
+ try:
+  health=get(urls[-1]+'/healthz')
+  if health.get('status')!='ok':raise ValueError('Relay health response invalid')
+ except Exception:
+  # Only recover this dedicated relay when the local application is healthy;
+  # transient backend restarts must not rotate a working public tunnel.
+  if get('http://127.0.0.1:8882/healthz').get('status')=='ok':
+   relay['failures']=relay.get('failures',0)+1
+   relayfile.write_text(json.dumps(relay));relayfile.chmod(0o600)
+   if relay['failures']>=3:subprocess.run(['docker','restart','news-platform-public-tunnel'],capture_output=True,check=True)
+  raise ValueError('Public relay unavailable; saved public articles remain available; bounded recovery scheduled')
+ relay.update(failures=0,healthy_at=time.time());relayfile.write_text(json.dumps(relay));relayfile.chmod(0o600)
  edition=get('http://127.0.0.1:8882/api/edition?broad=true&style=full');feed=get('http://127.0.0.1:8882/api/feed?broad=true&topics=all')
  edition['reports']=[r for r in edition['reports'] if not r.get('private') and not r.get('objective_id') and r.get('review',{}).get('approved') and all('/aeronautics-stem/' not in d['url'] for d in r['documents'])]
  edition['archive']=[];edition['discovery']={};edition['editorial_runs']=[];edition['worker']={};edition['processing']={'limitations':edition['processing']['limitations']}
